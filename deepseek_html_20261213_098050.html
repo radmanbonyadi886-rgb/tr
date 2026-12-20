@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>🦖 Dino Defense - Complete</title>
+<style>
+  body { margin:0; overflow:hidden; background:#87ceeb; font-family:'Tahoma', sans-serif; }
+  
+  #ui-money {
+    position:absolute; top:15px; left:15px; z-index:10;
+    display: flex; align-items: center;
+  }
+  #ui-money .meat {
+    width: 26px; height: 26px;
+    background: radial-gradient(circle at 30% 30%, #ff8a80, #d32f2f, #8e0000);
+    border-radius: 40% 60% 50% 50%;
+    box-shadow: inset -2px -2px 4px rgba(0,0,0,0.5);
+    margin-left: 6px; transform: rotate(-15deg);
+  }
+  #ui-money .amount { color: #ff4d4d; font-size: 20px; font-weight: bold; text-shadow: 2px 2px 2px #000; }
+
+  #ui-right {
+    position:absolute; top:15px; right:15px; z-index:10;
+    display: flex; flex-direction: column; align-items: flex-end;
+  }
+  #ui-stars { display: flex; gap: 4px; }
+  .star {
+    width: 22px; height: 22px; background: #333;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+  .star.filled { background: radial-gradient(circle at 30% 30%, #f0f0f0, #aaa, #666); }
+  #ui-hp { display: flex; align-items: center; margin-top: 5px; }
+  #ui-hp .heart {
+    width: 16px; height: 16px; background: #ff2222;
+    clip-path: path('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z');
+    margin-left: 4px;
+  }
+  #ui-hp .amount { color: #ff4444; font-size: 14px; font-weight: bold; text-shadow: 1px 1px 1px #000; }
+
+  #ui-button {
+    position:absolute; top: 50%; right: 50px; transform: translateY(-50%); z-index:10;
+  }
+  #wave-btn {
+    position: relative; padding: 10px 20px; background: #6b6b6b;
+    border: none; border-radius: 10px; color: #fff;
+    font-family: 'Tahoma', sans-serif; font-weight: bold; font-size: 13px;
+    cursor: pointer; text-shadow: 1px 1px 1px #000;
+    box-shadow: 0 3px 0 #333, 0 5px 8px rgba(0,0,0,0.5);
+    transition: all 0.1s; z-index: 11;
+  }
+  #wave-btn:hover { background: #7a7a7a; }
+  #wave-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #333; }
+
+  #build-bar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; z-index: 20;
+    background: rgba(0,0,0,0.5); padding: 8px 15px; border-radius: 15px;
+  }
+  .build-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 70px; height: 70px; background: #555; border: 2px solid #777; border-radius: 10px;
+    cursor: pointer; color: #fff; font-size: 12px; font-weight: bold; transition: all 0.2s;
+  }
+  .build-btn:hover { background: #777; }
+  .build-btn.selected { border-color: #FFD700; box-shadow: 0 0 15px #FFD700; background: #666; }
+  .build-btn .icon { font-size: 20px; margin-bottom: 2px; }
+  .build-btn .cost { font-size: 10px; color: #ffcc00; }
+
+  #bone-canvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 9;
+  }
+
+  #hint {
+    position:absolute; bottom:100px; left:50%; transform:translateX(-50%);
+    color:#fff; background:rgba(0,0,0,0.6); padding:6px 12px;
+    border-radius:8px; font-size:13px; z-index:10; text-align:center;
+    font-weight:bold; text-shadow: 1px 1px 1px #000;
+  }
+
+  #game-over {
+    position: absolute; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.8);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: white; font-size: 30px; font-weight: bold; text-shadow: 3px 3px 3px #000;
+    display: none;
+  }
+  #game-over button {
+    margin-top:15px; padding:8px 16px; font-size:16px; cursor:pointer;
+    background:#ffcc00; border:none; border-radius:6px; font-weight:bold;
+  }
+</style>
+</head>
+<body>
+
+<div id="ui-money"><div class="meat"></div><div class="amount" id="money">150</div></div>
+
+<div id="ui-right">
+  <div id="ui-stars">
+    <div class="star" id="star1"></div><div class="star" id="star2"></div><div class="star" id="star3"></div><div class="star" id="star4"></div><div class="star" id="star5"></div>
+  </div>
+  <div id="ui-hp"><div class="heart"></div><div class="amount" id="hp">10</div></div>
+</div>
+
+<div id="ui-button"><button id="wave-btn">شروع موج بعدی</button></div>
+
+<div id="build-bar">
+  <div class="build-btn selected" id="btn-caveman" onclick="selectBuildType('caveman')"><div class="icon">🪨</div><div>سنگ‌انداز</div><div class="cost">50</div></div>
+  <div class="build-btn" id="btn-volcano" onclick="selectBuildType('volcano')"><div class="icon">🌋</div><div>آتش‌فشان</div><div class="cost">80</div></div>
+  <div class="build-btn" id="btn-barracks" onclick="selectBuildType('barracks')"><div class="icon">🏠</div><div>خانه سرباز</div><div class="cost">100</div></div>
+  <div class="build-btn" id="btn-wizard" onclick="selectBuildType('wizard')"><div class="icon">🧙</div><div>جادوگر</div><div class="cost">150</div></div>
+</div>
+
+<div id="hint">ابتدا یک سازه را از پایین انتخاب کنید، سپس روی تپه‌های گِلی کلیک کنید</div>
+
+<div id="game-over"><div id="game-over-text">💀 باختی!</div><button onclick="location.reload()">تلاش مجدد</button></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87CEEB); 
+scene.fog = new THREE.Fog(0x87CEEB, 2000, 6000);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 1, 10000);
+camera.position.set(1200, 1500, 1500);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 200);
+controls.maxPolarAngle = Math.PI/2.2;
+controls.minDistance = 500;
+controls.maxDistance = 4000;
+
+const overlayScene = new THREE.Scene();
+const overlayCamera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 1000);
+overlayCamera.position.set(0, 0, 10);
+const overlayRenderer = new THREE.WebGLRenderer({ antialias:true, alpha: true });
+overlayRenderer.setSize(innerWidth, innerHeight);
+overlayRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+overlayRenderer.domElement.id = 'bone-canvas';
+document.body.appendChild(overlayRenderer.domElement);
+overlayScene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const overlayLight = new THREE.DirectionalLight(0xffffff, 1.2);
+overlayLight.position.set(5, 5, 10);
+overlayScene.add(overlayLight);
+
+function createBone() {
+  const boneGroup = new THREE.Group();
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xEEEEEE, roughness: 0.6, flatShading: true });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.2, 8), boneMat);
+  shaft.rotation.z = Math.PI/2; boneGroup.add(shaft);
+  const knob1 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), boneMat); knob1.position.set(-0.7, 0, 0); boneGroup.add(knob1);
+  const knob1b = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), boneMat); knob1b.position.set(-0.9, 0.15, 0); boneGroup.add(knob1b);
+  const knob1c = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), boneMat); knob1c.position.set(-0.9, -0.15, 0); boneGroup.add(knob1c);
+  const knob2 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), boneMat); knob2.position.set(0.7, 0, 0); boneGroup.add(knob2);
+  const knob2b = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), boneMat); knob2b.position.set(0.9, 0.15, 0); boneGroup.add(knob2b);
+  const knob2c = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), boneMat); knob2c.position.set(0.9, -0.15, 0); boneGroup.add(knob2c);
+  return boneGroup;
+}
+
+const boneGroup = new THREE.Group();
+overlayScene.add(boneGroup);
+const bones = [];
+const bonePositions = [
+  { angle: Math.PI/4, offsetX: 1.0, offsetY: 1.0 },
+  { angle: 3*Math.PI/4, offsetX: -1.0, offsetY: 1.0 },
+  { angle: -Math.PI/4, offsetX: 1.0, offsetY: -1.0 },
+  { angle: -3*Math.PI/4, offsetX: -1.0, offsetY: -1.0 },
+];
+for (let i = 0; i < bonePositions.length; i++) {
+  const b = createBone(); b.scale.setScalar(0.4); bones.push(b); boneGroup.add(b);
+}
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const sun = new THREE.DirectionalLight(0xfff5cc, 1.8);
+sun.position.set(800, 1500, 500);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -2500; sun.shadow.camera.right = 2500;
+sun.shadow.camera.top = 2500; sun.shadow.camera.bottom = -2500;
+sun.shadow.camera.far = 5000;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x87CEEB, 0x556B2F, 0.8));
+
+// ==================== زمین ====================
+const grassCanvas = document.createElement('canvas'); grassCanvas.width = grassCanvas.height = 512;
+const gctx = grassCanvas.getContext('2d'); gctx.fillStyle = '#7CFC00'; gctx.fillRect(0,0,512,512);
+for (let i=0;i<6000;i++){ gctx.fillStyle = `rgba(34, 139, 34, ${0.3+Math.random()*0.4})`; gctx.beginPath(); gctx.arc(Math.random()*512, Math.random()*512, 3+Math.random()*6, 0, Math.PI*2); gctx.fill(); }
+for (let i=0;i<3000;i++){ gctx.fillStyle = `rgba(173, 255, 47, 0.6)`; gctx.beginPath(); gctx.arc(Math.random()*512, Math.random()*512, 4+Math.random()*8, 0, Math.PI*2); gctx.fill(); }
+const grassTex = new THREE.CanvasTexture(grassCanvas); grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(30,30);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, flatShading: true }));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+// ==================== مسیر خاکی ====================
+const pathPoints = [
+  new THREE.Vector3(-1800, 0, -400), new THREE.Vector3(-700, 0, -400), new THREE.Vector3(-700, 0, 300),
+  new THREE.Vector3(400, 0, 300), new THREE.Vector3(400, 0, 1000), new THREE.Vector3(1400, 0, 1000), new THREE.Vector3(1400, 0, 400),
+];
+const curve = new THREE.CatmullRomCurve3(pathPoints, false, 'catmullrom', 0.3);
+const pathLength = curve.getLength();
+
+const dirtCanvas = document.createElement('canvas'); dirtCanvas.width = dirtCanvas.height = 256;
+const dctx = dirtCanvas.getContext('2d'); dctx.fillStyle = '#D2691E'; dctx.fillRect(0,0,256,256);
+for (let i=0;i<2000;i++){ dctx.fillStyle = `rgba(139, 69, 19, ${0.4+Math.random()*0.4})`; dctx.beginPath(); dctx.arc(Math.random()*256, Math.random()*256, 3+Math.random()*5, 0, Math.PI*2); dctx.fill(); }
+const dirtTex = new THREE.CanvasTexture(dirtCanvas); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(2, 40);
+
+const pathMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 300, 160, 8, false), new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 1, flatShading: true }));
+pathMesh.scale.y = 0.025; pathMesh.position.y = 0.5; pathMesh.receiveShadow = true; scene.add(pathMesh);
+
+// ==================== شهر ====================
+const cityPos = pathPoints[pathPoints.length-1];
+const cityGroup = new THREE.Group(); cityGroup.position.copy(cityPos);
+cityGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(160, 160, 30, 8), new THREE.MeshStandardMaterial({ color:0x9a7a4a, flatShading:true })).translateY(15));
+const wall = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 130, 8, 1, true), new THREE.MeshStandardMaterial({ color:0x8b5a2b, side:THREE.DoubleSide, flatShading:true }));
+wall.position.y = 90; wall.castShadow = true; cityGroup.add(wall);
+const roof = new THREE.Mesh(new THREE.ConeGeometry(180, 100, 8), new THREE.MeshStandardMaterial({ color:0xc94a4a, flatShading:true }));
+roof.position.y = 205; roof.castShadow = true; cityGroup.add(roof);
+scene.add(cityGroup);
+
+// ==================== مدل دایناسور ====================
+function createTRex(color = 0x6a8a3a) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness:0.8, flatShading:true });
+  const darkMat = new THREE.MeshStandardMaterial({ color:0x4a5a2a, roughness:0.9, flatShading:true });
+  const toothMat = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.3 });
+  const redEye = new THREE.MeshStandardMaterial({ color:0xff2200, emissive:0x550000 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bodyMat); body.scale.set(1.1, 0.9, 1.8); body.position.set(0, 2.4, 0); body.castShadow = true; g.add(body);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), bodyMat); chest.scale.set(1, 0.9, 0.8); chest.position.set(0, 2.6, 1.2); chest.castShadow = true; g.add(chest);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.8, 1.6, 10), bodyMat); neck.position.set(0, 3.6, 1.6); neck.rotation.x = -0.5; neck.castShadow = true; g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 12), bodyMat); head.scale.set(0.9, 0.85, 1.4); head.position.set(0, 4.4, 2.4); head.castShadow = true; g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 1.2), bodyMat); snout.position.set(0, 4.25, 3.2); snout.castShadow = true; g.add(snout);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 1.1), darkMat); jaw.position.set(0, 3.9, 3.1); jaw.rotation.x = 0.15; jaw.castShadow = true; g.add(jaw);
+  for (let i=0;i<6;i++){ const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 5), toothMat); tooth.position.set(-0.35 + i*0.14, 4.05, 3.7); tooth.rotation.x = Math.PI; g.add(tooth); }
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), redEye); eyeL.position.set(-0.45, 4.65, 2.9); g.add(eyeL);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), redEye); eyeR.position.set(0.45, 4.65, 2.9); g.add(eyeR);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3.2, 10), bodyMat); tail.position.set(0, 2.4, -2.4); tail.rotation.x = Math.PI/2 + 0.2; tail.castShadow = true; g.add(tail);
+  const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.4, 8), bodyMat); tailTip.position.set(0, 2.3, -4.2); tailTip.rotation.x = Math.PI/2 + 0.3; g.add(tailTip);
+  for (let side=-1; side<=1; side+=2){
+    const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), bodyMat); thigh.scale.set(0.8, 1.1, 0.9); thigh.position.set(side*0.7, 1.6, 0.2); thigh.castShadow = true; g.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.3, 8), bodyMat); shin.position.set(side*0.7, 0.8, 0.3); shin.castShadow = true; g.add(shin);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.9), darkMat); foot.position.set(side*0.7, 0.15, 0.5); foot.castShadow = true; g.add(foot);
+    for (let c=-1;c<=1;c++){ const claw = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 5), toothMat); claw.position.set(side*0.7 + c*0.15, 0.12, 0.95); claw.rotation.x = Math.PI/2; g.add(claw); }
+  }
+  for (let side=-1; side<=1; side+=2){
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.7, 6), bodyMat); arm.position.set(side*0.85, 2.7, 1.5); arm.rotation.z = side*0.4; arm.rotation.x = 0.5; arm.castShadow = true; g.add(arm);
+    const hand = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.25, 5), bodyMat); hand.position.set(side*1.05, 2.45, 1.85); g.add(hand);
+  }
+  for (let i=0;i<5;i++){ const spike = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 5), darkMat); spike.position.set(0, 3.4 + i*0.02, 0.8 - i*0.5); spike.rotation.x = -0.3; g.add(spike); }
+  return g;
+}
+
+function createRaptor(color = 0x9a6a2a) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness:0.8, flatShading:true });
+  const stripeMat = new THREE.MeshStandardMaterial({ color:0x5a3a1a, roughness:0.9, flatShading:true });
+  const toothMat = new THREE.MeshStandardMaterial({ color:0xffffff });
+  const redEye = new THREE.MeshStandardMaterial({ color:0xff2200, emissive:0x440000 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10), bodyMat); body.scale.set(0.9, 0.8, 1.9); body.position.set(0, 1.8, 0); body.castShadow = true; g.add(body);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 1.4, 8), bodyMat); neck.position.set(0, 2.6, 1.1); neck.rotation.x = -0.7; neck.castShadow = true; g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), bodyMat); head.scale.set(0.8, 0.8, 1.5); head.position.set(0, 3.3, 1.8); head.castShadow = true; g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 0.9), bodyMat); snout.position.set(0, 3.2, 2.4); snout.castShadow = true; g.add(snout);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.8), stripeMat); jaw.position.set(0, 3.0, 2.3); jaw.castShadow = true; g.add(jaw);
+  for (let i=0;i<8;i++){ const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.15, 4), toothMat); tooth.position.set(-0.25 + i*0.08, 3.08, 2.7); tooth.rotation.x = Math.PI; g.add(tooth); }
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), redEye); eyeL.position.set(-0.3, 3.5, 2.15); g.add(eyeL);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), redEye); eyeR.position.set(0.3, 3.5, 2.15); g.add(eyeR);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 3.5, 8), bodyMat); tail.position.set(0, 1.8, -2.5); tail.rotation.x = Math.PI/2 + 0.15; tail.castShadow = true; g.add(tail);
+  for (let i=0;i<4;i++){ const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.06, 4, 8, Math.PI), stripeMat); stripe.rotation.x = Math.PI/2; stripe.position.set(0, 2.1, -0.8 + i*0.5); g.add(stripe); }
+  for (let side=-1; side<=1; side+=2){
+    const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), bodyMat); thigh.scale.set(0.7, 1.2, 0.8); thigh.position.set(side*0.55, 1.2, 0.1); thigh.castShadow = true; g.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 1.1, 6), bodyMat); shin.position.set(side*0.55, 0.5, 0.2); shin.castShadow = true; g.add(shin);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.7), stripeMat); foot.position.set(side*0.55, 0.05, 0.4); foot.castShadow = true; g.add(foot);
+    for (let c=-1;c<=1;c++){ const claw = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 4), toothMat); claw.position.set(side*0.55 + c*0.1, 0.08, 0.75); claw.rotation.x = Math.PI/2; g.add(claw); }
+  }
+  for (let side=-1; side<=1; side+=2){
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.55, 6), bodyMat); arm.position.set(side*0.65, 2.1, 0.9); arm.rotation.z = side*0.3; arm.rotation.x = 0.7; arm.castShadow = true; g.add(arm);
+    const hand = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 5), stripeMat); hand.position.set(side*0.8, 1.85, 1.15); hand.rotation.x = 0.5; g.add(hand);
+  }
+  return g;
+}
+
+function createTriceratops(color = 0x7a5a3a) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness:0.85, flatShading:true });
+  const darkMat = new THREE.MeshStandardMaterial({ color:0x4a3a2a, roughness:0.9, flatShading:true });
+  const hornMat = new THREE.MeshStandardMaterial({ color:0xeeeedd, roughness:0.3 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color:0x000000 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), bodyMat); body.scale.set(1.1, 1.0, 1.6); body.position.set(0, 2.2, 0); body.castShadow = true; g.add(body);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(1.2, 14, 10), bodyMat); chest.scale.set(1, 0.9, 0.9); chest.position.set(0, 2.2, 1.4); chest.castShadow = true; g.add(chest);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), bodyMat); head.scale.set(1, 0.9, 1.2); head.position.set(0, 2.8, 2.4); head.castShadow = true; g.add(head);
+  const frill = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.15, 16), darkMat); frill.position.set(0, 3.0, 1.9); frill.rotation.x = -0.3; frill.castShadow = true; g.add(frill);
+  for (let i=0;i<10;i++){ const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.4, 4), hornMat); const angle = (i/10) * Math.PI * 2; spike.position.set(Math.cos(angle)*1.4, 3.0 + Math.sin(angle)*1.4, 1.85); spike.rotation.z = -angle; g.add(spike); }
+  const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.8, 8), hornMat); horn1.position.set(0, 3.3, 3.0); horn1.rotation.x = 0.3; horn1.castShadow = true; g.add(horn1);
+  for (let side=-1; side<=1; side+=2){ const horn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.1, 8), hornMat); horn.position.set(side*0.55, 3.5, 2.5); horn.rotation.x = -0.3; horn.castShadow = true; g.add(horn); }
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 6), darkMat); beak.position.set(0, 2.6, 3.3); beak.rotation.x = Math.PI/2; beak.castShadow = true; g.add(beak);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), eyeMat); eyeL.position.set(-0.5, 3.0, 2.9); g.add(eyeL);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), eyeMat); eyeR.position.set(0.5, 3.0, 2.9); g.add(eyeR);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 8), bodyMat); tail.position.set(0, 2.0, -2.6); tail.rotation.x = Math.PI/2 + 0.2; tail.castShadow = true; g.add(tail);
+  for (let side=-1; side<=1; side+=2){
+    for (let front=0; front<2; front++){
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 1.4, 8), bodyMat); leg.position.set(side*0.9, 0.9, front? 1.2 : -1.2); leg.castShadow = true; g.add(leg);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 8), darkMat); foot.position.set(side*0.9, 0.15, front? 1.2 : -1.2); foot.castShadow = true; g.add(foot);
+      for (let c=-1;c<=1;c++){ const claw = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 4), hornMat); claw.position.set(side*0.9 + c*0.15, 0.1, (front? 1.2 : -1.2) + (front? 0.3 : -0.3)); claw.rotation.x = Math.PI/2; g.add(claw); }
+    }
+  }
+  return g;
+}
+
+const DINO_SCALE = { small: 22, medium: 27, big: 25 };
+function createDinoModel(type) {
+  let model;
+  if (type === 'small')  model = createRaptor(0x9a6a2a);
+  if (type === 'medium') model = createTRex(0x6a8a3a);
+  if (type === 'big')    model = createTriceratops(0x7a5a3a);
+  model.scale.setScalar(DINO_SCALE[type]);
+  return model;
+}
+
+// ==================== مدل انسان اولیه ====================
+function createCaveman() {
+  const g = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xFDBCB4, flatShading: true });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x3E2723, flatShading: true });
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0x8D6E63, flatShading: true });
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xEEEEEE, flatShading: true });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5D4037, flatShading: true });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(10, 12, 25, 6), clothMat); body.position.y = 22; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(10, 8, 8), skinMat); head.position.y = 42; head.castShadow = true; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(11, 8, 6, 0, Math.PI*2, 0, Math.PI/2), hairMat); hair.position.y = 44; hair.scale.set(1, 0.8, 1); hair.castShadow = true; g.add(hair);
+  const beard = new THREE.Mesh(new THREE.BoxGeometry(12, 8, 6), hairMat); beard.position.set(0, 36, 8); beard.castShadow = true; g.add(beard);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(1.5, 6, 6), eyeMat); eyeL.position.set(-4, 44, 9); g.add(eyeL);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(1.5, 6, 6), eyeMat); eyeR.position.set(4, 44, 9); g.add(eyeR);
+  for (let side=-1; side<=1; side+=2) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 20, 6), skinMat); arm.position.set(side*14, 28, 0); arm.rotation.z = side * 0.5; arm.castShadow = true; g.add(arm); const hand = new THREE.Mesh(new THREE.SphereGeometry(4, 6, 6), skinMat); hand.position.set(side*22, 36, 0); hand.castShadow = true; g.add(hand); }
+  for (let side=-1; side<=1; side+=2) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 15, 6), skinMat); leg.position.set(side*6, 8, 0); leg.castShadow = true; g.add(leg); }
+  const clubHandle = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 20, 6), woodMat); clubHandle.position.set(22, 30, 5); clubHandle.rotation.x = 0.5; clubHandle.rotation.z = -0.2; clubHandle.castShadow = true; g.add(clubHandle);
+  const clubHead = new THREE.Mesh(new THREE.DodecahedronGeometry(6, 0), boneMat); clubHead.position.set(22, 38, 12); clubHead.castShadow = true; g.add(clubHead);
+  g.scale.setScalar(1.5);
+  return g;
+}
+
+// ==================== مدل جادوگر ====================
+function createWizard() {
+  const g = new THREE.Group();
+  const purpleMat = new THREE.MeshStandardMaterial({ color: 0x8A2BE2, flatShading: true });
+  const darkPurpleMat = new THREE.MeshStandardMaterial({ color: 0x4B0082, flatShading: true });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xFDBCB4, flatShading: true });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x00ff00 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(8, 14, 30, 6), purpleMat); body.position.y = 20; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(9, 8, 8), skinMat); head.position.y = 42; head.castShadow = true; g.add(head);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(14, 25, 8), darkPurpleMat); hat.position.y = 55; hat.castShadow = true; g.add(hat);
+  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 3, 8), darkPurpleMat); hatBrim.position.y = 44; hatBrim.castShadow = true; g.add(hatBrim);
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(6, 20, 6), new THREE.MeshStandardMaterial({ color: 0xffffff })); beard.position.set(0, 30, 8); beard.rotation.x = 0.2; g.add(beard);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(1.5, 6, 6), eyeMat); eyeL.position.set(-4, 44, 8); g.add(eyeL);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(1.5, 6, 6), eyeMat); eyeR.position.set(4, 44, 8); g.add(eyeR);
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 45, 6), new THREE.MeshStandardMaterial({ color: 0x5D4037 })); staff.position.set(18, 25, 5); staff.rotation.z = -0.1; staff.castShadow = true; g.add(staff);
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(5, 0), new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00aa00 })); crystal.position.set(18, 48, 5); crystal.castShadow = true; g.add(crystal);
+  g.scale.setScalar(1.5);
+  return g;
+}
+
+// ==================== مدل آتش‌فشان ====================
+function createVolcano() {
+  const g = new THREE.Group();
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x4a4a4a, flatShading: true });
+  const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, flatShading: true });
+  const lavaMat = new THREE.MeshStandardMaterial({ color: 0xff4400, emissive: 0xff2200, emissiveIntensity: 1.5 });
+  const hotLavaMat = new THREE.MeshStandardMaterial({ color: 0xffff00, emissive: 0xff8800, emissiveIntensity: 2 });
+
+  const body = new THREE.Mesh(new THREE.ConeGeometry(80, 130, 8), rockMat);
+  body.position.y = 65; body.castShadow = true; body.receiveShadow = true; g.add(body);
+
+  for (let i = 0; i < 12; i++) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(15 + Math.random()*10, 0), darkRockMat);
+    const angle = (i / 12) * Math.PI * 2;
+    const height = 20 + Math.random() * 90;
+    const radius = 70 - height * 0.4;
+    rock.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.castShadow = true; g.add(rock);
+  }
+
+  const craterRing = new THREE.Mesh(new THREE.CylinderGeometry(30, 35, 10, 12), darkRockMat);
+  craterRing.position.y = 130; craterRing.castShadow = true; g.add(craterRing);
+  const craterLava = new THREE.Mesh(new THREE.CylinderGeometry(25, 25, 8, 12), hotLavaMat);
+  craterLava.position.y = 128; g.add(craterLava);
+
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2 + Math.random() * 0.5;
+    const lavaStream = new THREE.Mesh(new THREE.BoxGeometry(6, 90, 4), lavaMat);
+    const height = 70; const radius = 55 - height * 0.35;
+    lavaStream.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+    lavaStream.rotation.y = -angle; lavaStream.rotation.x = 0.3;
+    g.add(lavaStream);
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const smoke = new THREE.Mesh(new THREE.SphereGeometry(12 + Math.random()*8, 6, 6), new THREE.MeshStandardMaterial({ color: 0x666666, transparent: true, opacity: 0.4 }));
+    smoke.position.set((Math.random()-0.5)*20, 150 + Math.random()*40, (Math.random()-0.5)*20);
+    g.add(smoke);
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    const ember = new THREE.Mesh(new THREE.DodecahedronGeometry(6 + Math.random()*4, 0), hotLavaMat);
+    ember.position.set(Math.cos(angle)*38, 135 + Math.random()*10, Math.sin(angle)*38);
+    ember.castShadow = true; g.add(ember);
+  }
+  return g;
+}
+
+// ==================== مدل خانه سرباز ====================
+function createBarracks() {
+  const g = new THREE.Group();
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xC9A57A, flatShading: true });
+  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x5D4037, flatShading: true });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x8B4513, flatShading: true });
+  const tileMat = new THREE.MeshStandardMaterial({ color: 0xA0522D, flatShading: true });
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xEEEEEE });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x808080, flatShading: true });
+  
+  const baseRock = new THREE.Mesh(new THREE.DodecahedronGeometry(95, 0), stoneMat);
+  baseRock.scale.set(1.3, 0.25, 1.3);
+  baseRock.position.y = 12;
+  baseRock.receiveShadow = true;
+  baseRock.castShadow = true;
+  g.add(baseRock);
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(120, 75, 120), wallMat);
+  base.position.y = 60; base.castShadow = true; base.receiveShadow = true; g.add(base);
+
+  for (let cx = -1; cx <= 1; cx += 2) {
+    for (let cz = -1; cz <= 1; cz += 2) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(6, 8, 85, 6), darkWoodMat);
+      pillar.position.set(cx*55, 60, cz*55);
+      pillar.castShadow = true;
+      g.add(pillar);
+    }
+  }
+
+  for (let i = 0; i < 2; i++) {
+    const windowFrame = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 4), darkWoodMat);
+    windowFrame.position.set(-30 + i*60, 65, 61);
+    g.add(windowFrame);
+    const windowGlass = new THREE.Mesh(new THREE.BoxGeometry(14, 14, 5), new THREE.MeshStandardMaterial({ color: 0x88CCFF, emissive: 0x224466 }));
+    windowGlass.position.set(-30 + i*60, 65, 61);
+    g.add(windowGlass);
+  }
+
+  const door = new THREE.Mesh(new THREE.BoxGeometry(32, 55, 8), darkWoodMat);
+  door.position.set(0, 27, 61); g.add(door);
+  
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(3, 8, 8), new THREE.MeshStandardMaterial({ color: 0xCCCC00, metalness: 0.8 }));
+  handle.position.set(10, 27, 66);
+  g.add(handle);
+
+  const doorArch = new THREE.Mesh(new THREE.TorusGeometry(16, 4, 8, 12, Math.PI), darkWoodMat);
+  doorArch.position.set(0, 54, 61); doorArch.rotation.z = Math.PI; g.add(doorArch);
+
+  const roofLeft = new THREE.Mesh(new THREE.BoxGeometry(75, 8, 130), roofMat);
+  roofLeft.position.set(-30, 108, 0);
+  roofLeft.rotation.z = 0.4;
+  roofLeft.castShadow = true;
+  g.add(roofLeft);
+  
+  const roofRight = new THREE.Mesh(new THREE.BoxGeometry(75, 8, 130), roofMat);
+  roofRight.position.set(30, 108, 0);
+  roofRight.rotation.z = -0.4;
+  roofRight.castShadow = true;
+  g.add(roofRight);
+
+  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 135, 6), darkWoodMat);
+  ridge.rotation.x = Math.PI/2;
+  ridge.position.set(0, 125, 0);
+  ridge.castShadow = true;
+  g.add(ridge);
+
+  for (let i = -2; i <= 2; i++) {
+    for (let j = -3; j <= 3; j++) {
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(15, 3, 15), tileMat);
+      tile.position.set(i*28, 110 + Math.abs(i)*3, j*35);
+      tile.rotation.z = i > 0 ? -0.4 : (i < 0 ? 0.4 : 0);
+      tile.castShadow = true;
+      g.add(tile);
+    }
+  }
+
+  const chimney = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 40, 6), stoneMat);
+  chimney.position.set(-40, 135, -30);
+  chimney.castShadow = true;
+  g.add(chimney);
+  
+  for (let i = 0; i < 3; i++) {
+    const smoke = new THREE.Mesh(new THREE.SphereGeometry(6 + i*2, 6, 6), new THREE.MeshStandardMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.5 - i*0.15 }));
+    smoke.position.set(-40 + i*3, 160 + i*10, -30);
+    g.add(smoke);
+  }
+
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 40, 6), darkWoodMat);
+  pole.position.set(40, 145, 0);
+  pole.castShadow = true;
+  g.add(pole);
+  
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(25, 15, 1), new THREE.MeshStandardMaterial({ color: 0xC0392B, side: THREE.DoubleSide }));
+  flag.position.set(53, 160, 0);
+  g.add(flag);
+
+  for (let i = 0; i < 5; i++) {
+    const boneDecor = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 20, 6), boneMat);
+    boneDecor.rotation.z = Math.PI/2;
+    boneDecor.position.set(-50 + i*25, 90, 61);
+    boneDecor.castShadow = true;
+    g.add(boneDecor);
+  }
+
+  return g;
+}
+
+// ==================== کلاس Tower ====================
+class Tower {
+  constructor(x, z, type) {
+    this.x = x; this.z = z;
+    this.type = type;
+    this.cd = 0;
+    this.mesh = new THREE.Group();
+    
+    const boneMat = new THREE.MeshStandardMaterial({ color: 0xE8E0D0, flatShading: true });
+    const rockMatDark = new THREE.MeshStandardMaterial({ color: 0x7A7A7A, flatShading: true });
+
+    if (type === 'caveman') {
+      const base = new THREE.Mesh(new THREE.DodecahedronGeometry(60, 0), rockMatDark); base.position.y = 30; base.scale.set(1.2, 1, 1.2); base.castShadow = true; base.receiveShadow = true; this.mesh.add(base);
+      for(let i=0; i<4; i++) { const bone = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 100, 6), boneMat); const angle = (i/4) * Math.PI * 2; bone.position.set(Math.cos(angle)*45, 90, Math.sin(angle)*45); bone.rotation.z = Math.cos(angle) * 0.2; bone.rotation.x = Math.sin(angle) * 0.2; bone.castShadow = true; this.mesh.add(bone); }
+      for(let i=0; i<2; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(45, 6, 6, 8, Math.PI), boneMat); rib.position.y = 60 + i*40; rib.rotation.x = Math.PI/2; rib.rotation.z = i * Math.PI/4; rib.castShadow = true; this.mesh.add(rib); }
+      const platform = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 15, 7), rockMatDark); platform.position.y = 135; platform.castShadow = true; this.mesh.add(platform);
+      this.caveman = createCaveman(); this.caveman.position.y = 145; this.mesh.add(this.caveman);
+      this.stoneMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(18, 0), rockMatDark); this.stoneMesh.position.set(0, 205, 0); this.stoneMesh.castShadow = true; this.mesh.add(this.stoneMesh);
+    } 
+    else if (type === 'volcano') {
+      this.mesh.add(createVolcano());
+    } 
+    else if (type === 'barracks') {
+      this.mesh.add(createBarracks());
+    } 
+    else if (type === 'wizard') {
+      const base = new THREE.Mesh(new THREE.DodecahedronGeometry(60, 0), rockMatDark); base.position.y = 30; base.scale.set(1.2, 1, 1.2); base.castShadow = true; base.receiveShadow = true; this.mesh.add(base);
+      for(let i=0; i<4; i++) { const bone = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 100, 6), boneMat); const angle = (i/4) * Math.PI * 2; bone.position.set(Math.cos(angle)*45, 90, Math.sin(angle)*45); bone.rotation.z = Math.cos(angle) * 0.2; bone.rotation.x = Math.sin(angle) * 0.2; bone.castShadow = true; this.mesh.add(bone); }
+      const platform = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 15, 7), rockMatDark); platform.position.y = 135; platform.castShadow = true; this.mesh.add(platform);
+      this.wizard = createWizard(); this.wizard.position.y = 145; this.mesh.add(this.wizard);
+    }
+
+    this.mesh.position.set(x, 0, z);
+    scene.add(this.mesh);
+  }
+  
+  update(dt) {
+    if (this.type === 'barracks') {
+      this.cd -= dt;
+      if (this.cd <= 0) {
+        spawnSoldier(this.x, this.z);
+        this.cd = 5;
+      }
+    } 
+    else {
+      let closestDist = Infinity; let closestPoint = null;
+      for (let i=0; i<=50; i++) { const p = curve.getPointAt(i/50); const dx = p.x - this.x; const dz = p.z - this.z; const distSq = dx*dx + dz*dz; if (distSq < closestDist) { closestDist = distSq; closestPoint = p; } }
+      if (closestPoint) { const angle = Math.atan2(closestPoint.x - this.x, closestPoint.z - this.z); if (this.caveman) this.caveman.rotation.y = angle; if (this.wizard) this.wizard.rotation.y = angle; if (this.stoneMesh) this.stoneMesh.rotation.y = angle; }
+      if (this.cd > 0.6 && this.stoneMesh) { this.stoneMesh.scale.setScalar(1 + Math.sin((this.cd - 0.6) * 20) * 0.2); this.caveman.rotation.x = -0.2; } 
+      else if (this.stoneMesh) { this.stoneMesh.scale.setScalar(1); this.caveman.rotation.x = 0; }
+
+      if (this.cd > 0) { this.cd -= dt; return; }
+      let target = null, bestProgress = -1;
+      for (const d of dinos) {
+        if (d.dead) continue;
+        const dx = d.x - this.x, dz = d.z - this.z;
+        if (dx*dx + dz*dz <= 900*900 && d.progress > bestProgress) { target = d; bestProgress = d.progress; }
+      }
+      if (target) {
+        if (this.type === 'caveman') { projectiles.push(new Projectile(this.x, 205, this.z, target, 'stone')); this.cd = 0.8; }
+        else if (this.type === 'wizard') { projectiles.push(new Projectile(this.x, 205, this.z, target, 'acid')); this.cd = 1.2; }
+        else if (this.type === 'volcano') { projectiles.push(new Projectile(this.x, 140, this.z, target, 'lava')); this.cd = 2.0; }
+      }
+    }
+  }
+}
+
+// ==================== کلاس Dino ====================
+class Dino {
+  constructor(type) {
+    this.type = type; this.progress = 0; this.dead = false;
+    if (type==='small')  { this.hp=35;  this.speed=120; this.reward=10; this.maxHP=35; }
+    if (type==='medium') { this.hp=90;  this.speed=90;  this.reward=20; this.maxHP=90; }
+    if (type==='big')    { this.hp=200; this.speed=60;  this.reward=40; this.maxHP=200; }
+    this.mesh = createDinoModel(type); scene.add(this.mesh);
+    this.lateralOffset = (Math.random() - 0.5) * 110;
+    const p0 = curve.getPointAt(0); const t0 = curve.getTangentAt(0); const perp0x = -t0.z, perp0z = t0.x; const len0 = Math.hypot(perp0x, perp0z) || 1;
+    this.x = p0.x + (perp0x/len0) * this.lateralOffset; this.z = p0.z + (perp0z/len0) * this.lateralOffset; this.mesh.position.set(this.x, 0, this.z);
+    this.walkPhase = 0; this.hpBar = this.createHPBar(); scene.add(this.hpBar);
+    this.attackCd = 0;
+  }
+  createHPBar() {
+    const g = new THREE.Group();
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(80, 12), new THREE.MeshBasicMaterial({ color:0x440000 }));
+    const fg = new THREE.Mesh(new THREE.PlaneGeometry(80, 12), new THREE.MeshBasicMaterial({ color:0xff2222 }));
+    fg.position.z = 0.1; g.add(bg); g.add(fg); g.userData.fg = fg; return g;
+  }
+  update(dt) {
+    if (this.dead) return;
+    this.progress += (this.speed * dt) / pathLength;
+    if (this.progress >= 1) { cityHP--; this.destroy(); return; }
+    const p = curve.getPointAt(this.progress); const t = curve.getTangentAt(this.progress);
+    const perpX = -t.z, perpZ = t.x; const len = Math.hypot(perpX, perpZ) || 1;
+    this.x = p.x + (perpX/len) * this.lateralOffset; this.z = p.z + (perpZ/len) * this.lateralOffset; this.mesh.position.set(this.x, 0, this.z);
+    this.mesh.rotation.y = Math.atan2(t.x, t.z);
+    this.walkPhase += dt * 10; this.mesh.position.y = Math.abs(Math.sin(this.walkPhase)) * 6;
+    this.hpBar.position.set(this.x, 600, this.z); this.hpBar.lookAt(camera.position);
+    this.hpBar.userData.fg.scale.x = Math.max(0.01, this.hp/this.maxHP); this.hpBar.userData.fg.position.x = -40 * (1 - this.hp/this.maxHP);
+    
+    this.attackCd -= dt;
+    if (this.attackCd <= 0) {
+      for (const s of soldiers) {
+        if (s.dead) continue;
+        const dx = s.x - this.x, dz = s.z - this.z;
+        if (dx*dx + dz*dz < 400) { s.takeDamage(20); this.attackCd = 1; break; }
+      }
+    }
+  }
+  takeDamage(dmg) { this.hp -= dmg; if (this.hp <= 0) { this.destroy(); money += this.reward; } }
+  destroy() { this.dead = true; scene.remove(this.mesh); scene.remove(this.hpBar); }
+}
+
+// ==================== کلاس Projectile ====================
+class Projectile {
+  constructor(x, y, z, target, type) {
+    this.target = target; this.start = new THREE.Vector3(x, y, z); this.t = 0; this.speed = 3.5; this.dead = false;
+    this.type = type;
+    let geo, mat;
+    if (type === 'stone') { geo = new THREE.DodecahedronGeometry(18, 0); mat = new THREE.MeshStandardMaterial({ color:0x9E9E9E, flatShading:true }); }
+    else if (type === 'lava') { geo = new THREE.SphereGeometry(22, 8, 8); mat = new THREE.MeshStandardMaterial({ color:0xff4400, emissive:0xaa2200 }); }
+    else if (type === 'acid') { geo = new THREE.SphereGeometry(15, 8, 8); mat = new THREE.MeshStandardMaterial({ color:0x8A2BE2, emissive:0x4B0082 }); }
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.position.copy(this.start); this.mesh.castShadow = true; scene.add(this.mesh);
+  }
+  update(dt) {
+    if (this.target.dead) { this.destroy(); return; }
+    this.t += dt * this.speed;
+    if (this.t >= 1) { this.target.takeDamage(this.type === 'lava' ? 25 : (this.type === 'acid' ? 30 : 14)); this.destroy(); return; }
+    const px = this.start.x + (this.target.x - this.start.x) * this.t;
+    const pz = this.start.z + (this.target.z - this.start.z) * this.t;
+    const py = this.start.y + (150 - this.start.y) * this.t + Math.sin(this.t * Math.PI) * 250;
+    this.mesh.position.set(px, py, pz); this.mesh.rotation.x += dt * 10; this.mesh.rotation.y += dt * 8;
+  }
+  destroy() { this.dead = true; scene.remove(this.mesh); }
+}
+
+// ==================== سربازها (حداکثر ۴ تا) ====================
+const soldiers = [];
+
+function spawnSoldier(homeX, homeZ) {
+  // ✅ تغییر: حداکثر تعداد سربازها ۴ عدد
+  if (soldiers.filter(s => !s.dead).length >= 4) return;
+  
+  let closestDist = Infinity;
+  let closestPoint = null;
+  let closestTangent = null;
+  for (let i = 0; i <= 200; i++) {
+    const p = curve.getPointAt(i/200);
+    const t = curve.getTangentAt(i/200);
+    const dx = p.x - homeX, dz = p.z - homeZ;
+    const dist = dx*dx + dz*dz;
+    if (dist < closestDist) {
+      closestDist = dist;
+      closestPoint = p;
+      closestTangent = t;
+    }
+  }
+  
+  const spawnX = closestPoint.x;
+  const spawnZ = closestPoint.z;
+  
+  const s = {
+    mesh: createCaveman(),
+    x: spawnX, 
+    z: spawnZ,
+    homeX: spawnX,
+    homeZ: spawnZ,
+    hp: 100, maxHP: 100,
+    dead: false,
+    attackCd: 0,
+    hpBar: null,
+  };
+  s.mesh.scale.setScalar(1.2);
+  s.mesh.position.set(spawnX, 0, spawnZ);
+  
+  if (closestTangent) {
+    s.mesh.rotation.y = Math.atan2(-closestTangent.x, -closestTangent.z);
+  }
+  
+  scene.add(s.mesh);
+  
+  const hpBar = new THREE.Group();
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(50, 8), new THREE.MeshBasicMaterial({ color:0x440000 }));
+  const fg = new THREE.Mesh(new THREE.PlaneGeometry(50, 8), new THREE.MeshBasicMaterial({ color:0x00ff00 }));
+  fg.position.z = 0.1; hpBar.add(bg); hpBar.add(fg); hpBar.userData.fg = fg;
+  s.hpBar = hpBar;
+  scene.add(hpBar);
+  
+  s.takeDamage = function(dmg) {
+    this.hp -= dmg;
+    if (this.hp <= 0) { this.dead = true; scene.remove(this.mesh); scene.remove(this.hpBar); }
+  };
+  
+  s.update = function(dt) {
+    if (this.dead) return;
+    
+    let nearest = null; let minDist = Infinity;
+    for (const d of dinos) {
+      if (d.dead) continue;
+      const dx = d.x - this.x, dz = d.z - this.z;
+      const dist = dx*dx + dz*dz;
+      if (dist < minDist) { minDist = dist; nearest = d; }
+    }
+    
+    if (nearest && minDist < 250*250) {
+      const dx = nearest.x - this.x, dz = nearest.z - this.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 60) {
+        this.x += (dx/dist) * 120 * dt;
+        this.z += (dz/dist) * 120 * dt;
+        this.mesh.rotation.y = Math.atan2(dx, dz);
+      } else {
+        this.attackCd -= dt;
+        if (this.attackCd <= 0) { nearest.takeDamage(30); this.attackCd = 1.5; this.mesh.rotation.x = -0.3; }
+      }
+    } else {
+      const dx = this.homeX - this.x, dz = this.homeZ - this.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 5) {
+        this.x += (dx/dist) * 80 * dt;
+        this.z += (dz/dist) * 80 * dt;
+        this.mesh.rotation.y = Math.atan2(dx, dz);
+      } else {
+        if (closestTangent) {
+          this.mesh.rotation.y = Math.atan2(-closestTangent.x, -closestTangent.z);
+        }
+      }
+    }
+    
+    this.mesh.position.set(this.x, Math.abs(Math.sin(performance.now()*0.01)) * 3, this.z);
+    if (this.mesh.rotation.x < 0) this.mesh.rotation.x += dt * 2;
+    
+    this.hpBar.position.set(this.x, 180, this.z);
+    this.hpBar.lookAt(camera.position);
+    this.hpBar.userData.fg.scale.x = Math.max(0.01, this.hp/this.maxHP);
+    this.hpBar.userData.fg.position.x = -25 * (1 - this.hp/this.maxHP);
+  };
+  
+  soldiers.push(s);
+}
+
+// ==================== نقاط ساخت ====================
+const buildSpots = [];
+const mudMat = new THREE.MeshStandardMaterial({ color: 0x8B5A2B, flatShading: true, roughness: 1 });
+const mudLightMat = new THREE.MeshStandardMaterial({ color: 0xA0522D, flatShading: true, roughness: 1 });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffdd00, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+
+function createMudSpot(x, z) {
+  const group = new THREE.Group();
+  const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(55, 0), mudMat); mound.scale.set(1.3, 0.4, 1.3); mound.position.y = 15; mound.receiveShadow = true; mound.castShadow = true; group.add(mound);
+  for (let i=0; i<4; i++) { const lump = new THREE.Mesh(new THREE.DodecahedronGeometry(15 + Math.random()*10, 0), mudLightMat); const angle = (i/4) * Math.PI * 2; lump.position.set(Math.cos(angle)*35, 18, Math.sin(angle)*35); lump.rotation.set(Math.random(), Math.random(), Math.random()); lump.castShadow = true; group.add(lump); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(45, 50, 32), ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = 25; group.add(ring);
+  group.position.set(x, 0, z); scene.add(group);
+  return { x, z, mesh: group, ring: ring, isBuilt: false };
+}
+
+function placeSpotsAlongPath() {
+  const spotsData = [
+    { progress: 0.20, side: -1 }, { progress: 0.35, side:  1 }, { progress: 0.50, side: -1 }, { progress: 0.65, side:  1 },
+    { progress: 0.78, side: -1 }, { progress: 0.88, side:  1 }, { progress: 0.95, side: -1 }, { progress: 0.98, side:  1 },
+  ];
+  const offsetDist = 230; 
+  spotsData.forEach(data => {
+    const p = curve.getPointAt(data.progress); const t = curve.getTangentAt(data.progress);
+    const perpX = -t.z; const perpZ = t.x; const len = Math.hypot(perpX, perpZ) || 1;
+    const x = p.x + (perpX / len) * offsetDist * data.side; const z = p.z + (perpZ / len) * offsetDist * data.side;
+    buildSpots.push(createMudSpot(x, z));
+  });
+}
+placeSpotsAlongPath();
+
+// ==================== وضعیت بازی ====================
+let money = 150, cityHP = 10, wave = 1;
+let towers = [], dinos = [], projectiles = [];
+let waveActive = false, spawnQueue = [], spawnTimer = 0;
+let gameOver = false, gameWon = false;
+let selectedBuildType = 'caveman';
+
+window.selectBuildType = function(type) {
+  selectedBuildType = type;
+  document.querySelectorAll('.build-btn').forEach(btn => btn.classList.remove('selected'));
+  document.getElementById('btn-' + type).classList.add('selected');
+};
+
+window.startNextWave = function() {
+  if (waveActive || gameOver || gameWon) return;
+  if (wave > 5) return;
+  waveActive = true; spawnQueue = [];
+  const count = 3 + wave * 2;
+  for (let i=0;i<count;i++){ let r = Math.random(); let type = r < 0.6 ? 'small' : (r < 0.9 ? 'medium' : 'big'); if (wave < 2) type = 'small'; spawnQueue.push(type); }
+  spawnTimer = 0;
+  updateStarsUI();
+};
+
+document.getElementById('wave-btn').addEventListener('click', window.startNextWave);
+
+function updateStarsUI() {
+  for (let i = 1; i <= 5; i++) { const star = document.getElementById(`star${i}`); if (i <= wave) { star.classList.add('filled'); } else { star.classList.remove('filled'); } }
+}
+
+// ==================== کلیک برای ساخت ====================
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+renderer.domElement.addEventListener('click', (e) => {
+  if (e.button !== 0) return;
+  if (gameOver || gameWon) return;
+  mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  
+  let hitSpot = null;
+  for (const spot of buildSpots) {
+    if (spot.isBuilt) continue;
+    const hits = raycaster.intersectObject(spot.mesh, true);
+    if (hits.length > 0) { hitSpot = spot; break; }
+  }
+  if (!hitSpot) return;
+  
+  const costs = { caveman: 50, volcano: 80, barracks: 100, wizard: 150 };
+  const cost = costs[selectedBuildType];
+  if (money < cost) return;
+
+  towers.push(new Tower(hitSpot.x, hitSpot.z, selectedBuildType));
+  money -= cost;
+  hitSpot.isBuilt = true;
+  hitSpot.ring.visible = false;
+});
+
+// ==================== موقعیت استخوان‌ها ====================
+function updateBonesPosition() {
+  const btn = document.getElementById('wave-btn');
+  if (!btn) return;
+  const rect = btn.getBoundingClientRect();
+  const btnCenterX = ((rect.left + rect.width/2) / innerWidth) * 2 - 1;
+  const btnCenterY = -((rect.top + rect.height/2) / innerHeight) * 2 + 1;
+  const halfW = (rect.width / innerWidth); const halfH = (rect.height / innerHeight);
+  const vFov = overlayCamera.fov * Math.PI / 180; const dist = 10;
+  const height = 2 * Math.tan(vFov / 2) * dist; const width = height * overlayCamera.aspect;
+  for (let i = 0; i < bones.length; i++) {
+    const pos = bonePositions[i];
+    const x = btnCenterX + Math.sign(pos.offsetX) * halfW;
+    const y = btnCenterY + Math.sign(pos.offsetY) * halfH;
+    bones[i].position.set(x * width / 2, y * height / 2, 0);
+    bones[i].rotation.z = pos.angle; bones[i].rotation.x = 0;
+  }
+}
+
+// ==================== حلقه بازی ====================
+let lastTime = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now(); const dt = Math.min((now - lastTime) / 1000, 0.1); lastTime = now;
+
+  updateBonesPosition();
+  overlayRenderer.render(overlayScene, overlayCamera);
+
+  if (gameOver || gameWon) { controls.update(); renderer.render(scene, camera); return; }
+
+  const pulse = 0.5 + Math.sin(now * 0.005) * 0.5;
+  buildSpots.forEach(spot => { if (!spot.isBuilt) { spot.ring.material.opacity = 0.4 + pulse * 0.6; spot.ring.scale.setScalar(1 + pulse * 0.1); } });
+
+  if (waveActive && spawnQueue.length > 0) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) { dinos.push(new Dino(spawnQueue.shift())); spawnTimer = 1.2; }
+  }
+  if (waveActive && spawnQueue.length === 0 && dinos.length === 0) {
+    waveActive = false; money += 30;
+    if (wave === 5) { gameWon = true; document.getElementById('game-over').style.display = 'flex'; document.getElementById('game-over-text').textContent = '🏆 برنده شدی!'; document.getElementById('game-over-text').style.color = '#FFD700'; }
+    else { wave++; updateStarsUI(); }
+  }
+
+  towers.forEach(t => t.update(dt));
+  soldiers.forEach(s => s.update(dt));
+  dinos.forEach(d => d.update(dt));
+  projectiles.forEach(p => p.update(dt));
+
+  dinos = dinos.filter(d => !d.dead);
+  projectiles = projectiles.filter(p => !p.dead);
+  for (let i = soldiers.length - 1; i >= 0; i--) { if (soldiers[i].dead) soldiers.splice(i, 1); }
+
+  document.getElementById('money').textContent = money;
+  document.getElementById('hp').textContent = cityHP;
+
+  if (cityHP <= 0) { gameOver = true; document.getElementById('game-over').style.display = 'flex'; document.getElementById('game-over-text').textContent = '💀 باختی!'; }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+updateStarsUI();
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  overlayCamera.aspect = innerWidth/innerHeight; overlayCamera.updateProjectionMatrix(); overlayRenderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
